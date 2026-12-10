@@ -1,0 +1,6 @@
+# Список основных зависимостей проекта для pip install
+flask              # Веб-фреймворк бэкенда
+psycopg2-binary    # Драйвер PostgreSQL базы данных
+requests           # HTTP-запросы к Ollama и внешним API
+ultralytics        # Нейросеть YOLO для компьютерного зрения
+python-docx        # Работа с документами Word

@@ -1,0 +1,13 @@
+venv/
+models/
+ollama/models/
+__pycache__/
+ollama/__pycache__/
+.idea/
+ollama/.idea/
+~$*
+*.tmp
+scratch_scripts/
+web/__pycache__/
+
+_archive/

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LEGAL RAG // 14-SEGMENT AUDITOR</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=8">
+</head>
+<body class="dark-theme">
+
+  <!-- Фон с миниатюрной нано-сеткой кубиков и эффектом волн -->
+  <canvas id="cubeCanvas"></canvas>
+
+  <div class="app-container">
+
+    <!-- ЛЕВАЯ КОЛОНКА -->
+    <aside class="sidebar">
+      
+      <div class="brand-header">
+        <div>
+          <div class="segment-font segment-title">LEGAL RAG</div>
+          <div class="segment-font segment-sub">VFD AUDITOR // OFFLINE</div>
+        </div>
+        <button class="theme-toggle-btn" onclick="toggleTheme()" id="themeBtn">
+          <span>●</span> <span id="themeText">LIGHT</span>
+        </button>
+      </div>
+
+      <!-- Дропзона -->
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.txt,.html" style="display: none;">
+        <div class="dropzone-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <line x1="9" y1="15" x2="15" y2="15"></line>
+          </svg>
+        </div>
+        <div class="dropzone-text" id="dropText">Загрузите договор</div>
+        <div class="dropzone-hint">DOCX, PDF, HTML, TXT</div>
+      </div>
+
+      <!-- Сводка документа -->
+      <div class="doc-stats-panel" id="statsPanel">
+        <div class="panel-header-line">
+          <span class="segment-font">СВОДКА ДОКУМЕНТА</span>
+          <span class="segment-font" id="docStatusBadge" style="color: var(--text-muted);">STANDBY</span>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-box">
+            <span class="stat-label">Символов</span>
+            <span class="stat-value" id="statChars">—</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Фрагментов</span>
+            <span class="stat-value" id="statChunks">—</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Движок LLM</span>
+            <span class="stat-value">QWEN 2.5</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Эмбеддер</span>
+            <span class="stat-value">0.6B VEC</span>
+          </div>
+        </div>
+
+        <div class="panel-header-line" style="margin-top: 4px;">
+          <span class="segment-font">КАТЕГОРИИ РАЗДЕЛОВ:</span>
+        </div>
+        <div class="tags-container" id="tagsContainer">
+          <span style="font-size: 11px; color: var(--text-muted);">[ Ожидание файла для классификации ]</span>
+        </div>
+      </div>
+
+      <!-- Быстрые вопросы -->
+      <div class="quick-section">
+        <div class="panel-header-line">
+          <span class="segment-font">БЫСТРЫЕ ВОПРОСЫ:</span>
+        </div>
+        <button class="quick-q-btn" onclick="askPreset('Какие предусмотрены штрафы, пени и неустойки?')">
+          <span>></span> Штрафы и неустойки
+        </button>
+        <button class="quick-q-btn" onclick="askPreset('Каковы условия и порядок досрочного расторжения договора?')">
+          <span>></span> Условия расторжения
+        </button>
+        <button class="quick-q-btn" onclick="askPreset('Каков порядок и сроки оплаты по договору?')">
+          <span>></span> Сроки и порядок оплаты
+        </button>
+      </div>
+
+    </aside>
+
+    <!-- ПРАВАЯ ЧАСТЬ (ЧАТ) -->
+    <main class="main-workspace">
+      
+      <div class="workspace-header">
+        <div class="status-indicator">
+          <span class="status-dot"></span>
+          <span class="segment-font">LLM LINK // 127.0.0.1:11434</span>
+        </div>
+        <div class="segment-font" style="font-size: 12px; color: var(--text-muted);">
+          RAG V3.0 // ACTIVE
+        </div>
+      </div>
+
+      <div class="chat-history" id="chatHistory">
+        <div class="message assistant">
+          <div class="msg-avatar segment-font">AI</div>
+          <div class="msg-body">
+            <div class="msg-content">
+              Система анализа договоров готова к работе. Загрузите файл слева — система выполнит семантическую индексацию и ответит на ваши вопросы с цитатами из первоисточника.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="input-container">
+        <input type="text" id="userInput" class="chat-input" placeholder="Задайте вопрос по условиям договора..." onkeydown="if(event.key === 'Enter') sendMessage()">
+        <button class="send-btn segment-font" onclick="sendMessage()">
+          <span>ЗАПРОС</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+
+    </main>
+
+  </div>
+
+  <script src="/static/js/cubes.js?v=8"></script>
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const dropText = document.getElementById('dropText');
+    const docStatusBadge = document.getElementById('docStatusBadge');
+    const statChars = document.getElementById('statChars');
+    const statChunks = document.getElementById('statChunks');
+    const tagsContainer = document.getElementById('tagsContainer');
+    const chatHistory = document.getElementById('chatHistory');
+    const userInput = document.getElementById('userInput');
+    const themeBtn = document.getElementById('themeBtn');
+    const themeText = document.getElementById('themeText');
+
+    function toggleTheme() {
+      const isDark = document.body.classList.toggle('dark-theme');
+      themeText.innerText = isDark ? 'LIGHT' : 'DARK';
+    }
+
+    dropzone.addEventListener('click', () => fileInput.click());
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length > 0) {
+        handleUpload(e.dataTransfer.files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length > 0) {
+        handleUpload(fileInput.files[0]);
+      }
+    });
+
+    function handleUpload(file) {
+      dropText.innerText = "Индексация...";
+      docStatusBadge.innerText = "INDEXING";
+      docStatusBadge.style.color = "#f59e0b";
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      fetch('/api/upload', {
+        method: 'POST',
+        body: formData
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          dropText.innerText = file.name.length > 18 ? file.name.substring(0, 16) + '...' : file.name;
+          docStatusBadge.innerText = "READY";
+          docStatusBadge.style.color = "var(--accent-segment)";
+          
+          statChars.innerText = data.char_count.toLocaleString();
+          statChunks.innerText = data.chunks_count;
+
+          tagsContainer.innerHTML = '';
+          if (data.categories && data.categories.length > 0) {
+            data.categories.forEach(cat => {
+              const b = document.createElement('div');
+              b.className = 'tag-badge';
+              b.innerHTML = `<span class="dot"></span> ${cat}`;
+              tagsContainer.appendChild(b);
+            });
+          } else {
+            tagsContainer.innerHTML = '<span style="font-size: 11px; color: var(--text-muted);">Разделы определены</span>';
+          }
+
+          // Очищаем старые сообщения при загрузке НОВОГО файла!
+          chatHistory.innerHTML = '';
+          appendMessage('assistant', `<strong>АКТИВИРОВАН ДОКУМЕНТ:</strong> «${file.name}» (${data.chunks_count} пунктов, ${data.char_count} знаков). Задайте любой вопрос по условиям.`);
+        } else {
+          dropText.innerText = "Ошибка загрузки";
+          docStatusBadge.innerText = "ERROR";
+          docStatusBadge.style.color = "#ef4444";
+          alert(data.message || "Ошибка при чтении файла");
+        }
+      })
+      .catch(err => {
+        dropText.innerText = "Ошибка";
+        docStatusBadge.innerText = "ERROR";
+        docStatusBadge.style.color = "#ef4444";
+        console.error(err);
+      });
+    }
+
+    function appendMessage(role, text, sources = null) {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `message ${role}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'msg-avatar segment-font';
+      avatar.innerText = role === 'user' ? 'YOU' : 'AI';
+
+      const body = document.createElement('div');
+      body.className = 'msg-body';
+
+      const content = document.createElement('div');
+      content.className = 'msg-content';
+      content.innerHTML = text.replace(/\n/g, '<br>');
+
+      body.appendChild(content);
+
+      if (sources && sources.length > 0) {
+        sources.forEach((src, idx) => {
+          const details = document.createElement('details');
+          details.className = 'source-details';
+          
+          const summary = document.createElement('summary');
+          summary.className = 'source-summary segment-font';
+          summary.innerText = `[ + ] ПЕРВОИСТОЧНИК #${idx + 1} // СХОДСТВО ${(src.score * 100).toFixed(0)}%`;
+          
+          const excerpt = document.createElement('div');
+          excerpt.className = 'source-excerpt-content';
+          excerpt.innerText = src.text;
+          
+          details.appendChild(summary);
+          details.appendChild(excerpt);
+          body.appendChild(details);
+        });
+      }
+
+      msgDiv.appendChild(avatar);
+      msgDiv.appendChild(body);
+      chatHistory.appendChild(msgDiv);
+      chatHistory.scrollTop = chatHistory.scrollHeight;
+    }
+
+    function sendMessage() {
+      const q = userInput.value.trim();
+      if (!q) return;
+
+      appendMessage('user', q);
+      userInput.value = '';
+
+      // Добавляем индикатор "печатает..."
+      const typingId = 'typing-' + Date.now();
+      const typingDiv = document.createElement('div');
+      typingDiv.className = 'message assistant';
+      typingDiv.id = typingId;
+      typingDiv.innerHTML = `
+        <div class="msg-avatar segment-font">AI</div>
+        <div class="msg-body">
+          <div class="msg-content">
+            <div class="typing-indicator">
+              <span>АНАЛИЗ ДОКУМЕНТА</span>
+              <div class="typing-dots">
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      chatHistory.appendChild(typingDiv);
+      chatHistory.scrollTop = chatHistory.scrollHeight;
+
+      fetch('/api/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: q })
+      })
+      .then(res => res.json())
+      .then(data => {
+        // Удаляем индикатор загрузки
+        const t = document.getElementById(typingId);
+        if (t) t.remove();
+        appendMessage('assistant', data.answer, data.sources);
+      })
+      .catch(err => {
+        const t = document.getElementById(typingId);
+        if (t) t.remove();
+        appendMessage('assistant', 'Ошибка связи с локальной Ollama.');
+      });
+    }
+
+    function askPreset(text) {
+      userInput.value = text;
+      sendMessage();
+    }
+  </script>
+</body>
+</html>
