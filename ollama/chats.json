@@ -844,5 +844,106 @@
         "СУММЫ И СЧЕТА"
       ]
     }
+  },
+  "ba6a2211-4550-44f4-9474-9443733df36a": {
+    "title": "Какие данные есть в базе?",
+    "mode": "rag",
+    "model": "qwen2.5:1.5b",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Какие данные есть в базе?"
+      },
+      {
+        "role": "assistant",
+        "content": "В базе данных нет конкретных данных."
+      },
+      {
+        "role": "user",
+        "content": "Какие данные есть в базе?"
+      },
+      {
+        "role": "assistant",
+        "content": "В базе данных нет данных."
+      },
+      {
+        "role": "user",
+        "content": "Что такое переобучение?"
+      },
+      {
+        "role": "assistant",
+        "content": "Переобучение — это ситуация, когда модель слишком хорошо запомнила обучающую выборку, но плохо обобщает на новые данные. Переобученная модель показывает высокую точность на обучающей выборке и низкую точность на тестовой."
+      }
+    ]
+  },
+  "5939b537-f2b6-42fc-94fe-ddd57fe7c3d9": {
+    "title": "Привет, как дела?",
+    "mode": "rag",
+    "model": "qwen2.5:1.5b",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Привет, как дела?"
+      },
+      {
+        "role": "assistant",
+        "content": "Привет! Все хорошо, спасибо за вопрос. Как я могу помочь сегодня?"
+      },
+      {
+        "role": "user",
+        "content": "Что такое rag?"
+      },
+      {
+        "role": "assistant",
+        "content": "В контексте выше не указано никакого понятия \"rag\"."
+      },
+      {
+        "role": "user",
+        "content": "Что такое переобучение?"
+      },
+      {
+        "role": "assistant",
+        "content": "Переобучение — это ситуация, когда модель слишком хорошо запомнила обучающую выборку, но плохо обобщает на новые данные. Переобученная модель показывает высокую точность на обучающей выборке и низкую точность на тестовой."
+      }
+    ]
+  },
+  "614732c6-c531-422c-a9e6-5a1d972906d4": {
+    "title": "привет, расскажи про систему",
+    "mode": "video_rag",
+    "model": "qwen2.5:1.5b",
+    "messages": [
+      {
+        "role": "user",
+        "content": "привет, расскажи про систему"
+      },
+      {
+        "role": "assistant",
+        "content": "Привет! Всегда рад помогать. Какая именно система вас интересует?\n\n<video controls autoplay playsinline style=\"max-width: 100%; border-radius: 12px; margin-top: 8px;\" src=\"/uploads/avatar_0abd5e76.mp4\"></video>"
+      },
+      {
+        "role": "user",
+        "content": "система RAG"
+      },
+      {
+        "role": "assistant",
+        "content": "Система RAG (Reverse Auxiliary Generation) использует ранее предсказанные ответы для улучшения их качества.\n\n<video controls autoplay playsinline style=\"max-width: 100%; border-radius: 12px; margin-top: 8px;\" src=\"/uploads/avatar_849c6e34.mp4\"></video>"
+      },
+      {
+        "role": "user",
+        "content": "за счет чего?"
+      },
+      {
+        "role": "assistant",
+        "content": "За счет увеличения производства.\n\n<video controls autoplay playsinline style=\"max-width: 100%; border-radius: 12px; margin-top: 8px;\" src=\"/uploads/avatar_1ec3cf4b.mp4\"></video>"
+      },
+      {
+        "role": "user",
+        "content": "она надежна?"
+      },
+      {
+        "role": "assistant",
+        "content": "Информации о ее надежности нет.\n\n<video controls autoplay playsinline style=\"max-width: 100%; border-radius: 12px; margin-top: 8px;\" src=\"/uploads/avatar_f4ff7497.mp4\"></video>"
+      }
+    ]
   }
 }

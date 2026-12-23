@@ -61,7 +61,6 @@ else:
     app.secret_key = "ragchat-secret-key-2026"
 USERS_FILE = os.path.join(BASE_DIR, "users.json")
 
-
 def load_users():
     users = {}
     if os.path.exists(USERS_FILE):
@@ -75,14 +74,12 @@ def load_users():
         save_users(users)
     return users
 
-
 def save_users(users):
     try:
         with open(USERS_FILE, "w", encoding="utf-8") as f:
             json.dump(users, f, ensure_ascii=False, indent=2)
     except Exception as e:
         print(f"Error saving users: {e}")
-
 
 def get_current_user():
     if "user" in session:
@@ -92,7 +89,6 @@ def get_current_user():
         session["user"] = "rail"
         return "rail"
     return None
-
 
 def get_owner():
     return get_current_user() or "guest"
@@ -537,7 +533,6 @@ def serve_uploads(filename):
 def auth_me():
     return jsonify({"user": get_current_user()})
 
-
 @app.route("/api/auth/register", methods=["POST"])
 def auth_register():
     data = request.json or {}
@@ -556,7 +551,6 @@ def auth_register():
     session["user"] = username
     return jsonify({"ok": True, "user": username})
 
-
 @app.route("/api/auth/login", methods=["POST"])
 def auth_login():
     data = request.json or {}
@@ -569,13 +563,11 @@ def auth_login():
     session["user"] = username
     return jsonify({"ok": True, "user": username})
 
-
 @app.route("/api/auth/logout", methods=["POST"])
 def auth_logout():
     session.pop("user", None)
     session["logged_out"] = True
     return jsonify({"ok": True, "user": None})
-
 
 @app.route("/api/chats", methods=["GET"])
 
@@ -643,6 +635,20 @@ def clear_chats():
     save_chats()
     return jsonify({"ok": True})
 
+@app.route("/api/upload_photo", methods=["POST"])
+
+def upload_photo():
+    file = request.files.get("photo")
+    if not file or not file.filename:
+        return jsonify({"error": "Файл не передан"}), 400
+    ext = os.path.splitext(file.filename)[1].lower()
+    if ext not in (".jpg", ".jpeg", ".png", ".webp", ".bmp"):
+        ext = ".png"
+    fname = f"{uuid.uuid4().hex[:8]}{ext}"
+    save_path = os.path.join(app.config["UPLOAD_FOLDER"], fname)
+    file.save(save_path)
+    return jsonify({"filename": fname, "photo_url": f"/uploads/{fname}"})
+
 # Контроллер: загрузка и индексация файла договора
 
 @app.route("/api/contract/upload", methods=["POST"])
@@ -702,6 +708,91 @@ def upload_contract():
         "chunks_count": len(paras),
         "categories": categories
     })
+
+def generate_cpu_lipsync_video(photo_path, spoken_text, out_mp4):
+    import wave
+    import base64
+    import subprocess
+    import numpy as np
+    import cv2
+
+    tmp_wav = out_mp4.replace(".mp4", ".wav")
+    tmp_raw_mp4 = out_mp4.replace(".mp4", "_raw.mp4")
+
+    b64_text = base64.b64encode((spoken_text or "Привет! Я локальный видео-аватар.").encode("utf-8")).decode("ascii")
+    ps_script = (
+        "Add-Type -AssemblyName System.Speech; "
+        "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+        f"$s.SetOutputToWaveFile('{tmp_wav}'); "
+        f"$t = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{b64_text}')); "
+        "$s.Speak($t); $s.Dispose()"
+    )
+    subprocess.run(["powershell", "-NoProfile", "-Command", ps_script], check=True, timeout=30)
+
+    img = cv2.imread(photo_path)
+    if img is None:
+        raise ValueError("Не удалось прочитать изображение аватара")
+    H, W = img.shape[:2]
+    if max(H, W) > 640:
+        scale = 640.0 / max(H, W)
+        img = cv2.resize(img, (int(W * scale) // 2 * 2, int(H * scale) // 2 * 2))
+        H, W = img.shape[:2]
+
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    face_cas = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    faces = face_cas.detectMultiScale(gray, 1.1, 4)
+    if len(faces) > 0:
+        fx, fy, fw, fh = max(faces, key=lambda f: f[2] * f[3])
+    else:
+        fx, fy, fw, fh = int(W * 0.25), int(H * 0.15), int(W * 0.5), int(H * 0.5)
+
+    mx = int(fx + fw * 0.50)
+    my = int(fy + fh * 0.76)
+    mw = max(12, int(fw * 0.24))
+    mh = max(8, int(fh * 0.11))
+
+    with wave.open(tmp_wav, "rb") as wf:
+        sr = wf.getframerate()
+        samples = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+
+    fps = 25
+    total_frames = max(1, int((len(samples) / sr) * fps))
+    spf = max(1, sr // fps)
+    rms_list = []
+    for i in range(total_frames):
+        chunk = samples[i * spf : (i + 1) * spf]
+        rms_list.append(float(np.sqrt(np.mean(chunk ** 2))) if len(chunk) > 0 else 0.0)
+    rms_arr = np.array(rms_list)
+    norm_arr = np.clip(rms_arr / max(float(np.percentile(rms_arr, 95)), 1e-5), 0.0, 1.0)
+    smooth = np.zeros_like(norm_arr)
+    for i in range(len(norm_arr)):
+        smooth[i] = norm_arr[i] if i == 0 else 0.45 * norm_arr[i] + 0.55 * smooth[i - 1]
+
+    grid_y, grid_x = np.mgrid[0:H, 0:W].astype(np.float32)
+    writer = cv2.VideoWriter(tmp_raw_mp4, cv2.VideoWriter_fourcc(*"mp4v"), fps, (W, H))
+    for open_val in smooth:
+        shift_px = float(open_val) * 10.0
+        dx = (grid_x - mx) / (mw * 1.15)
+        dy = (grid_y - (my + 6)) / (mh * 1.45)
+        mask = np.exp(-(dx ** 2 + dy ** 2))
+        below = np.clip((grid_y - my) / 6.0, 0.0, 1.0)
+        frame = cv2.remap(img, grid_x, grid_y - shift_px * mask * below, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        if open_val > 0.15:
+            mouth_h = max(1, int(open_val * 6.5))
+            overlay = frame.copy()
+            cv2.ellipse(overlay, (mx, my + 2), (int(mw * 0.52), mouth_h), 0, 0, 360, (28, 18, 22), -1)
+            frame = cv2.addWeighted(overlay, 0.72, frame, 0.28, 0)
+        writer.write(frame)
+    writer.release()
+
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", tmp_raw_mp4, "-i", tmp_wav, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", out_mp4],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30
+    )
+    for f in (tmp_wav, tmp_raw_mp4):
+        if os.path.exists(f):
+            os.remove(f)
+
 
 # Контроллер: обработка вопроса пользователя и генерация ответа
 
@@ -805,12 +896,29 @@ def ask():
                         f'<video controls autoplay style="max-width: 100%; border-radius: 12px; margin-top: 8px;" src="/uploads/{vid_name}"></video>'
                     )
                 else:
-                    answer = f"Ошибка GPU-сервера ({gpu_res.status_code}): {gpu_res.text}"
+                    raise requests.exceptions.ConnectionError(f"GPU status {gpu_res.status_code}")
             except requests.exceptions.ConnectionError:
+                avatar_img = os.path.join(app.config["UPLOAD_FOLDER"], photo_file) if photo_file else os.path.join(app.config["UPLOAD_FOLDER"], "default_avatar.png")
+                if not os.path.exists(avatar_img):
+                    avatar_img = os.path.join(app.config["UPLOAD_FOLDER"], "default_avatar.png")
+                spoken_text = question or "Привет! Я локальный видео-аватар системы RagChat."
+                if question:
+                    try:
+                        llm_res = requests.post(
+                            f"{OLLAMA_URL}/api/generate",
+                            json={"model": model, "prompt": f"Ответь очень кратко (1-2 предложения, без списков): {question}", "stream": False},
+                            timeout=20
+                        )
+                        if llm_res.status_code == 200 and llm_res.json().get("response"):
+                            spoken_text = llm_res.json()["response"].strip()
+                    except Exception:
+                        pass
+                vid_name = f"avatar_{uuid.uuid4().hex[:8]}.mp4"
+                vid_path = os.path.join(app.config["UPLOAD_FOLDER"], vid_name)
+                generate_cpu_lipsync_video(avatar_img, spoken_text, vid_path)
                 answer = (
-                    f"GPU-сервер видеогенерации недоступен по адресу {GPU_AVATAR_URL}.\n"
-                    f"Запустите на ПК с RTX 4060: python labs/gpu_server_avatar.py --port 8000 "
-                    f"и укажите его IP в GPU_AVATAR_URL."
+                    f"{spoken_text}\n\n"
+                    f'<video controls autoplay playsinline style="max-width: 100%; border-radius: 12px; margin-top: 8px;" src="/uploads/{vid_name}"></video>'
                 )
             except Exception as ve:
                 answer = f"Ошибка видеогенерации: {ve}"
