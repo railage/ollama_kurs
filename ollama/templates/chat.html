@@ -827,57 +827,200 @@
 
 
   #profile {
-
-
-
     border-top: 1px solid #2a2a2a;
-
-
-
     padding-top: 12px;
-
-
-
     font-size: 13px;
-
-
-
     color: #a0a0a0;
-
-
-
     display: flex;
-
-
-
     align-items: center;
-
-
-
     justify-content: space-between;
-
-
-
+    position: relative;
   }
 
-
-
   .profile-left {
-
-
-
     display: flex;
-
-
-
     align-items: center;
-
-
-
     gap: 8px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
 
+  .profile-left:hover {
+    background: #232326;
+    color: #ffffff;
+  }
 
+  .profile-menu {
+    display: none;
+    position: absolute;
+    bottom: 48px;
+    left: 0;
+    background: #1e1e22;
+    border: 1px solid #333;
+    border-radius: 10px;
+    padding: 6px;
+    min-width: 185px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    z-index: 1000;
+  }
 
+  .profile-menu.open {
+    display: block;
+  }
+
+  .profile-menu button {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #e4e4e7;
+    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .profile-menu button.danger {
+    color: #f87171;
+  }
+
+  .profile-menu button:hover {
+    background: rgba(167, 139, 250, 0.14);
+  }
+
+  .profile-menu button.danger:hover {
+    background: rgba(248, 113, 113, 0.12);
+  }
+
+  .auth-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .auth-tab {
+    flex: 1;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #3f3f46;
+    background: #0f0f12;
+    color: #a1a1aa;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .auth-tab.active {
+    background: #A78BFA;
+    border-color: #A78BFA;
+    color: #111;
+  }
+
+  .auth-error {
+    color: #f87171;
+    font-size: 12px;
+    min-height: 16px;
+    margin-bottom: 10px;
+  }
+
+  .auth-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: transparent;
+    border: none;
+    color: #a1a1aa;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .auth-close:hover {
+    background: #27272a;
+    color: #fff;
+  }
+
+  .auth-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 10, 12, 0.85);
+    backdrop-filter: blur(6px);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .auth-overlay.open {
+    display: flex;
+  }
+
+  .auth-card {
+    position: relative;
+    background: #18181b;
+    border: 1px solid #2e2e32;
+    border-radius: 14px;
+    padding: 28px;
+    width: 340px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    color: #f4f4f5;
+  }
+
+  .auth-card h3 {
+    margin: 0 0 8px 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .auth-card p {
+    margin: 0 0 16px 0;
+    font-size: 13px;
+    color: #a1a1aa;
+  }
+
+  .auth-card input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #3f3f46;
+    background: #0f0f12;
+    color: #fff;
+    font-size: 14px;
+    margin-bottom: 14px;
+    outline: none;
+  }
+
+  .auth-card input:focus {
+    border-color: #A78BFA;
+  }
+
+  .auth-card .auth-submit {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    background: #A78BFA;
+    color: #111;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .auth-card .auth-submit:hover {
+    background: #8b5cf6;
+    color: #fff;
   }
 
 
@@ -3713,21 +3856,12 @@
 
 
   <div id="profile">
-
-
-
-    <div class="profile-left">
-
-
-
-      <div class="avatar">R</div>
-
-
-
-      <div>rail</div>
-
-
-
+    <div class="profile-left" id="profile-trigger" title="Меню профиля">
+      <div class="avatar" id="profile-avatar">Г</div>
+      <div id="profile-name">Гость</div>
+    </div>
+    <div class="profile-menu" id="profile-menu">
+      <button type="button" id="auth-action-btn">Войти / Регистрация</button>
     </div>
 
 
@@ -6901,37 +7035,156 @@ async function uploadContractFile(file) {
 
 
 function sendContractQuick(text) {
-
-
-
   const qInput = document.getElementById('question');
-
-
-
   if (qInput) {
-
-
-
     qInput.value = text;
-
-
-
     send();
-
-
-
   }
-
-
-
 }
 
+(function initProfileAuth() {
+  const overlay = document.createElement('div');
+  overlay.className = 'auth-overlay';
+  overlay.id = 'auth-overlay';
+  overlay.innerHTML = `
+    <div class="auth-card">
+      <button type="button" class="auth-close" id="auth-close-btn" title="Закрыть">&times;</button>
+      <h3>Аккаунт RagChat</h3>
+      <p>Войдите или зарегистрируйтесь, чтобы сохранять свои чаты и заметки</p>
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tab-login">Вход</button>
+        <button type="button" class="auth-tab" id="tab-register">Регистрация</button>
+      </div>
+      <input type="text" id="auth-username-input" placeholder="Логин" autocomplete="username" />
+      <input type="password" id="auth-password-input" placeholder="Пароль" autocomplete="current-password" />
+      <div class="auth-error" id="auth-error"></div>
+      <button type="button" class="auth-submit" id="auth-submit-btn">Войти</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
 
+  const trigger = document.getElementById('profile-trigger');
+  const menu = document.getElementById('profile-menu');
+  const actionBtn = document.getElementById('auth-action-btn');
+  const avatarEl = document.getElementById('profile-avatar');
+  const nameEl = document.getElementById('profile-name');
+  const closeBtn = document.getElementById('auth-close-btn');
+  const tabLogin = document.getElementById('tab-login');
+  const tabRegister = document.getElementById('tab-register');
+  const userInput = document.getElementById('auth-username-input');
+  const passInput = document.getElementById('auth-password-input');
+  const errEl = document.getElementById('auth-error');
+  const submitBtn = document.getElementById('auth-submit-btn');
 
+  let currentUser = null;
+  let authMode = 'login';
 
+  function renderProfile(user) {
+    currentUser = user || null;
+    if (currentUser) {
+      if (nameEl) nameEl.textContent = currentUser;
+      if (avatarEl) avatarEl.textContent = currentUser.charAt(0).toUpperCase();
+      if (actionBtn) {
+        actionBtn.textContent = 'Выйти из аккаунта';
+        actionBtn.classList.add('danger');
+      }
+    } else {
+      if (nameEl) nameEl.textContent = 'Гость';
+      if (avatarEl) avatarEl.textContent = 'Г';
+      if (actionBtn) {
+        actionBtn.textContent = 'Войти / Регистрация';
+        actionBtn.classList.remove('danger');
+      }
+    }
+  }
 
+  function setAuthMode(mode) {
+    authMode = mode;
+    if (errEl) errEl.textContent = '';
+    tabLogin.classList.toggle('active', mode === 'login');
+    tabRegister.classList.toggle('active', mode === 'register');
+    submitBtn.textContent = mode === 'login' ? 'Войти' : 'Зарегистрироваться';
+  }
 
+  async function refreshUserAndData() {
+    try {
+      const r = await fetch('/api/auth/me');
+      const d = await r.json();
+      renderProfile(d.user);
+    } catch (e) {}
+    if (typeof loadChats === 'function') loadChats();
+    if (typeof loadNotes === 'function') loadNotes();
+  }
 
+  refreshUserAndData();
+
+  if (trigger && menu) {
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu.classList.toggle('open');
+    });
+    document.addEventListener('click', (e) => {
+      if (!menu.contains(e.target) && !trigger.contains(e.target)) {
+        menu.classList.remove('open');
+      }
+    });
+  }
+
+  if (actionBtn) {
+    actionBtn.addEventListener('click', async () => {
+      menu.classList.remove('open');
+      if (currentUser) {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        renderProfile(null);
+        if (typeof loadChats === 'function') loadChats();
+        if (typeof loadNotes === 'function') loadNotes();
+      } else {
+        setAuthMode('login');
+        if (userInput) userInput.value = '';
+        if (passInput) passInput.value = '';
+        overlay.classList.add('open');
+        setTimeout(() => userInput && userInput.focus(), 50);
+      }
+    });
+  }
+
+  if (closeBtn) closeBtn.addEventListener('click', () => overlay.classList.remove('open'));
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+  if (tabLogin) tabLogin.addEventListener('click', () => setAuthMode('login'));
+  if (tabRegister) tabRegister.addEventListener('click', () => setAuthMode('register'));
+
+  async function submitAuth() {
+    const username = (userInput.value || '').trim();
+    const password = (passInput.value || '').trim();
+    errEl.textContent = '';
+    const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        errEl.textContent = data.error || 'Ошибка авторизации';
+        return;
+      }
+      renderProfile(data.user);
+      overlay.classList.remove('open');
+      if (typeof loadChats === 'function') loadChats();
+      if (typeof loadNotes === 'function') loadNotes();
+    } catch (e) {
+      errEl.textContent = 'Ошибка соединения с сервером';
+    }
+  }
+
+  if (submitBtn) submitBtn.addEventListener('click', submitAuth);
+  [userInput, passInput].forEach((el) => {
+    if (el) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitAuth(); });
+  });
+})();
 </script>
 
 

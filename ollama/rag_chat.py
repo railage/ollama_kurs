@@ -22,7 +22,8 @@ import uuid
 import json
 import logging
 from collections import Counter
-from flask import Flask, render_template, request, jsonify, send_from_directory
+from flask import Flask, render_template, request, jsonify, send_from_directory, session
+from werkzeug.security import generate_password_hash, check_password_hash
 import requests
 try:
     import docx
@@ -52,6 +53,49 @@ GPU_AVATAR_URL = os.environ.get("GPU_AVATAR_URL", "http://127.0.0.1:8000")
 app = Flask(__name__)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024  # 64 MB
+SECRET_FILE = os.path.join(BASE_DIR, ".webui_secret_key")
+if os.path.exists(SECRET_FILE):
+    with open(SECRET_FILE, "r", encoding="utf-8", errors="ignore") as _sf:
+        app.secret_key = _sf.read().strip() or "ragchat-secret-key-2026"
+else:
+    app.secret_key = "ragchat-secret-key-2026"
+USERS_FILE = os.path.join(BASE_DIR, "users.json")
+
+
+def load_users():
+    users = {}
+    if os.path.exists(USERS_FILE):
+        try:
+            with open(USERS_FILE, "r", encoding="utf-8") as f:
+                users = json.load(f)
+        except Exception:
+            users = {}
+    if "rail" not in users:
+        users["rail"] = generate_password_hash("1234")
+        save_users(users)
+    return users
+
+
+def save_users(users):
+    try:
+        with open(USERS_FILE, "w", encoding="utf-8") as f:
+            json.dump(users, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        print(f"Error saving users: {e}")
+
+
+def get_current_user():
+    if "user" in session:
+        return session["user"]
+    host_only = (request.host or "").split(":")[0].lower()
+    if not session.get("logged_out") and host_only in ("127.0.0.1", "localhost"):
+        session["user"] = "rail"
+        return "rail"
+    return None
+
+
+def get_owner():
+    return get_current_user() or "guest"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
 # Хранилище сессий чатов и глобального состояния
@@ -489,13 +533,58 @@ def serve_uploads(filename):
 
 # Контроллер: список всех чатов пользователя (новые первыми сверху)
 
+@app.route("/api/auth/me", methods=["GET"])
+def auth_me():
+    return jsonify({"user": get_current_user()})
+
+
+@app.route("/api/auth/register", methods=["POST"])
+def auth_register():
+    data = request.json or {}
+    username = (data.get("username") or "").strip()
+    password = (data.get("password") or "").strip()
+    if len(username) < 2 or len(password) < 3:
+        return jsonify({"ok": False, "error": "Логин от 2 символов, пароль от 3 символов"}), 400
+    if username.lower() == "guest" or username.lower() == "гость":
+        return jsonify({"ok": False, "error": "Это системное имя занято"}), 400
+    users = load_users()
+    if username in users:
+        return jsonify({"ok": False, "error": "Такой пользователь уже существует"}), 409
+    users[username] = generate_password_hash(password)
+    save_users(users)
+    session.pop("logged_out", None)
+    session["user"] = username
+    return jsonify({"ok": True, "user": username})
+
+
+@app.route("/api/auth/login", methods=["POST"])
+def auth_login():
+    data = request.json or {}
+    username = (data.get("username") or "").strip()
+    password = (data.get("password") or "").strip()
+    users = load_users()
+    if username not in users or not check_password_hash(users[username], password):
+        return jsonify({"ok": False, "error": "Неверный логин или пароль"}), 401
+    session.pop("logged_out", None)
+    session["user"] = username
+    return jsonify({"ok": True, "user": username})
+
+
+@app.route("/api/auth/logout", methods=["POST"])
+def auth_logout():
+    session.pop("user", None)
+    session["logged_out"] = True
+    return jsonify({"ok": True, "user": None})
+
+
 @app.route("/api/chats", methods=["GET"])
 
 def list_chats():
+    owner = get_owner()
     result = [
         {"id": cid, "title": c["title"], "mode": c.get("mode", "rag")}
         for cid, c in reversed(list(CHATS.items()))
-        if len(c.get("messages", [])) > 0 or "contract" in c
+        if c.get("owner", "rail") == owner and (len(c.get("messages", [])) > 0 or "contract" in c)
     ]
     return jsonify(result)
 
@@ -518,6 +607,7 @@ def create_chat():
         "title": titles.get(mode, "Чат"),
         "mode": mode,
         "model": model,
+        "owner": get_owner(),
         "messages": []
     }
     save_chats()
@@ -548,7 +638,8 @@ def delete_chat(cid):
 
 def clear_chats():
     global CHATS
-    CHATS = {}
+    owner = get_owner()
+    CHATS = {cid: c for cid, c in CHATS.items() if c.get("owner", "rail") != owner}
     save_chats()
     return jsonify({"ok": True})
 
@@ -762,7 +853,8 @@ def save_notes_to_file(notes_list):
 @app.route("/api/notes", methods=["GET"])
 
 def get_notes():
-    return jsonify(load_notes())
+    owner = get_owner()
+    return jsonify([n for n in load_notes() if n.get("owner", "rail") == owner])
 
 @app.route("/api/notes", methods=["POST"])
 
@@ -778,6 +870,7 @@ def add_note():
         "id": str(uuid.uuid4()),
         "title": title or (text[:35] + "..." if len(text) > 35 else text),
         "text": text,
+        "owner": get_owner(),
         "date": time.strftime("%d.%m.%Y %H:%M")
     }
     notes.insert(0, new_note)
@@ -787,8 +880,9 @@ def add_note():
 @app.route("/api/notes/<nid>", methods=["DELETE"])
 
 def delete_note(nid):
+    owner = get_owner()
     notes = load_notes()
-    notes = [n for n in notes if n.get("id") != nid]
+    notes = [n for n in notes if not (n.get("id") == nid and n.get("owner", "rail") == owner)]
     save_notes_to_file(notes)
     return jsonify({"success": True})
 
