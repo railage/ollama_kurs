@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RagChat</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1242,8 +1243,10 @@
   }
 
   @media (max-width: 768px) {
-    body {
-      overflow-x: hidden;
+    html, body {
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
     }
 
     #mobile-menu-btn {
@@ -1254,6 +1257,7 @@
       position: fixed;
       top: 0;
       bottom: 0;
+      height: 100dvh;
       left: -300px;
       width: 270px;
       z-index: 2000;
@@ -1292,6 +1296,19 @@
 
     #input-box {
       padding: 8px 10px;
+      gap: 6px;
+    }
+
+    #question {
+      min-width: 120px;
+      flex: 1;
+      font-size: 15px;
+    }
+
+    #model-select {
+      max-width: 92px;
+      font-size: 11px;
+      padding: 2px 4px;
     }
 
     .about-popup {
